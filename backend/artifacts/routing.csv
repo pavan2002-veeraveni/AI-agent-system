@@ -1,0 +1,11 @@
+ticket_id,category,priority,escalated,reason
+T001,billing,high,false,Refund request
+T002,bug,critical,true,Service outage
+T003,how-to,medium,false,Configuration guidance
+T004,bug,high,false,Application crash
+T005,billing,medium,false,Invoice discrepancy
+T006,billing,critical,true,Service outage (billing portal)
+T007,how-to,low,false,Feature documentation guidance
+T008,bug,medium,false,Software defect
+T009,billing,high,false,Refund request
+T010,how-to,low,false,General usage guidance

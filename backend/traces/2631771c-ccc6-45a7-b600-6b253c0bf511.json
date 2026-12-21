@@ -1,0 +1,38 @@
+{
+  "run_id": "2631771c-ccc6-45a7-b600-6b253c0bf511",
+  "goal": "What is my project deadline?",
+  "agent_level": "L3",
+  "status": "completed",
+  "llm_provider": "demo-fallback",
+  "total_steps": 2,
+  "final_answer": "Recalled from persistent memory: project_deadline: 30 December 2026 (updated 2026-12-21T13:11:14.773130)",
+  "error_message": null,
+  "started_at": "2026-12-21T13:11:14.811013",
+  "completed_at": "2026-12-21T13:11:14.833076",
+  "steps": [
+    {
+      "step": 1,
+      "role": "agent",
+      "action": "Retrieving project_deadline from persistent PostgreSQL memory.",
+      "tool_name": "recall",
+      "arguments": {
+        "key": "project_deadline"
+      },
+      "observation": "project_deadline: 30 December 2026 (updated 2026-12-21T13:11:14.773130)",
+      "status": "success",
+      "duration_seconds": 0.0015,
+      "timestamp": "2026-12-21T13:11:14.819586"
+    },
+    {
+      "step": 2,
+      "role": "agent",
+      "action": "final",
+      "tool_name": null,
+      "arguments": {},
+      "observation": "Recalled from persistent memory: project_deadline: 30 December 2026 (updated 2026-12-21T13:11:14.773130)",
+      "status": "success",
+      "duration_seconds": 0.0001,
+      "timestamp": "2026-12-21T13:11:14.826388"
+    }
+  ]
+}

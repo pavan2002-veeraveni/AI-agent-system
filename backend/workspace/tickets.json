@@ -1,0 +1,72 @@
+[
+  {
+    "ticket_id": "T001",
+    "subject": "Duplicate subscription charge on October invoice",
+    "description": "Our company was billed twice for the Pro plan subscription this month. Please review invoice INV-4821 and issue a refund for the duplicate payment.",
+    "priority": "high",
+    "customer_id": "CUST-1001"
+  },
+  {
+    "ticket_id": "T002",
+    "subject": "Production API outage affecting EU region",
+    "description": "All checkout endpoints are returning HTTP 503 since 09:14 UTC. We are experiencing a complete service outage in production and need immediate escalation.",
+    "priority": "critical",
+    "customer_id": "CUST-1002"
+  },
+  {
+    "ticket_id": "T003",
+    "subject": "How to configure SSO with Okta",
+    "description": "Could you share step-by-step instructions for setting up SAML single sign-on with Okta and mapping user roles in the workspace settings?",
+    "priority": "medium",
+    "customer_id": "CUST-1003"
+  },
+  {
+    "ticket_id": "T004",
+    "subject": "Dashboard export crashes on large CSV files",
+    "description": "When clicking Export CSV with more than 50,000 rows, the application crashes with an unhandled TypeError and the browser tab freezes.",
+    "priority": "high",
+    "customer_id": "CUST-1004"
+  },
+  {
+    "ticket_id": "T005",
+    "subject": "Invoice discrepancy after upgrading seats",
+    "description": "We added 5 seats mid-cycle, and the prorated invoice amount looks incorrect compared to the published pricing page. Please clarify the billing calculation.",
+    "priority": "medium",
+    "customer_id": "CUST-1005"
+  },
+  {
+    "ticket_id": "T006",
+    "subject": "Billing portal outage preventing invoice download",
+    "description": "Customers are unable to pay invoices or download receipts because the billing portal is down in an active outage.",
+    "priority": "critical",
+    "customer_id": "CUST-1006"
+  },
+  {
+    "ticket_id": "T007",
+    "subject": "Webhook retry schedule documentation",
+    "description": "Where can we find guidance on how webhook delivery retries work and how to configure custom headers for our integration?",
+    "priority": "low",
+    "customer_id": "CUST-1007"
+  },
+  {
+    "ticket_id": "T008",
+    "subject": "Search filter returns broken results on mobile Safari",
+    "description": "The date range filter on the analytics page ignores the selected end date on iOS Safari 18, returning wrong records.",
+    "priority": "medium",
+    "customer_id": "CUST-1008"
+  },
+  {
+    "ticket_id": "T009",
+    "subject": "Refund request for cancelled annual plan",
+    "description": "We cancelled our annual subscription within the 14-day window due to a team restructuring and would like confirmation of our refund timeline.",
+    "priority": "high",
+    "customer_id": "CUST-1009"
+  },
+  {
+    "ticket_id": "T010",
+    "subject": "How to rotate API keys without downtime",
+    "description": "Can you walk us through the best practice for rotating workspace API keys and updating our deployment secrets without dropping live traffic?",
+    "priority": "low",
+    "customer_id": "CUST-1010"
+  }
+]
