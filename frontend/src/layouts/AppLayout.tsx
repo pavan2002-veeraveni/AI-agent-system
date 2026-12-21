@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../services/api';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -161,7 +162,9 @@ export const AppLayout: React.FC = () => {
 
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1440px] p-4 sm:p-6 lg:p-8">
-            <Outlet />
+            <ErrorBoundary>
+              <Outlet />
+            </ErrorBoundary>
           </div>
         </main>
       </div>

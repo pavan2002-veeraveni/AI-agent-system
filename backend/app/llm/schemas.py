@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class AgentDecision(BaseModel):
@@ -20,6 +21,13 @@ class AgentDecision(BaseModel):
         default=None,
         description="Final user-facing answer when action == 'final'.",
     )
+
+    @field_validator("answer", mode="before")
+    @classmethod
+    def _coerce_answer_to_str(cls, value: Any) -> str | None:
+        if value is None or isinstance(value, str):
+            return value
+        return json.dumps(value) if isinstance(value, (dict, list)) else str(value)
 
 
 class PlanTask(BaseModel):
@@ -53,6 +61,13 @@ class PlanReview(BaseModel):
     summary: str
     revised_tasks: list[PlanTask] | None = None
     final_answer: str | None = None
+
+    @field_validator("final_answer", mode="before")
+    @classmethod
+    def _coerce_final_answer_to_str(cls, value: Any) -> str | None:
+        if value is None or isinstance(value, str):
+            return value
+        return json.dumps(value) if isinstance(value, (dict, list)) else str(value)
 
 
 class TicketClassification(BaseModel):

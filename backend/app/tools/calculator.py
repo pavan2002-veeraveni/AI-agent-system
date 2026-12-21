@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import math
 import operator
 from typing import Any
 
@@ -21,13 +22,24 @@ _UNARY_OPS: dict[type[ast.unaryop], Any] = {
 }
 
 MAX_EXPONENT = 1000
+MAX_RESULT_DIGITS = 1000
+MAX_MAGNITUDE = 10**MAX_RESULT_DIGITS
+
+
+def _check_magnitude(val: int | float) -> None:
+    if isinstance(val, float) and (math.isnan(val) or math.isinf(val)):
+        raise ValidationError("Result is not a finite number.")
+    if abs(val) > MAX_MAGNITUDE:
+        raise ValidationError(
+            f"Numeric result exceeds safety limit ({MAX_RESULT_DIGITS} digits)."
+        )
 
 
 def safe_calculate(expression: str) -> str:
     """
     Safely evaluate an arithmetic expression using Python AST parsing.
     Supports +, -, *, /, **, unary +/- and numeric constants only.
-    Never calls eval() or exec().
+    Guards against chained exponentiation DoS and overflow. Never calls eval() or exec().
     """
     if not isinstance(expression, str) or not expression.strip():
         raise ValidationError("Expression must be a non-empty string.")
@@ -48,6 +60,7 @@ def safe_calculate(expression: str) -> str:
                 raise SecurityViolationError(
                     f"Unsupported constant type in calculator expression: {type(node.value).__name__}."
                 )
+            _check_magnitude(node.value)
             return node.value
         if isinstance(node, ast.BinOp):
             op_type = type(node.op)
@@ -57,11 +70,26 @@ def safe_calculate(expression: str) -> str:
                 )
             left = _eval_node(node.left)
             right = _eval_node(node.right)
-            if op_type is ast.Pow and abs(right) > MAX_EXPONENT:
-                raise ValidationError(f"Exponent magnitude exceeds safety limit ({MAX_EXPONENT}).")
+            if op_type is ast.Pow:
+                if abs(right) > MAX_EXPONENT:
+                    raise ValidationError(f"Exponent magnitude exceeds safety limit ({MAX_EXPONENT}).")
+                if left != 0 and right > 0:
+                    try:
+                        est_digits = right * math.log10(abs(left))
+                    except (ValueError, OverflowError) as exc:
+                        raise ValidationError("Exponentiation exceeds safety limits.") from exc
+                    if est_digits > MAX_RESULT_DIGITS:
+                        raise ValidationError(
+                            f"Exponentiation result would exceed {MAX_RESULT_DIGITS} digits."
+                        )
             if op_type is ast.Div and right == 0:
                 raise ValidationError("Division by zero is not permitted.")
-            return _BINARY_OPS[op_type](left, right)
+            try:
+                value = _BINARY_OPS[op_type](left, right)
+            except (OverflowError, ZeroDivisionError, ValueError) as exc:
+                raise ValidationError(f"Arithmetic error: {exc}") from exc
+            _check_magnitude(value)
+            return value
         if isinstance(node, ast.UnaryOp):
             op_type = type(node.op)
             if op_type not in _UNARY_OPS:

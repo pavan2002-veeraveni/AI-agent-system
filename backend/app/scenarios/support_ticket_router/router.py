@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 import re
@@ -18,6 +19,7 @@ from app.database.repositories.repos import (
     ArtifactRepository,
     GuardrailRepository,
 )
+from app.llm.client import LLMClient
 from app.llm.schemas import TicketClassification
 from app.tools.registry import ToolRegistry
 from app.traces.recorder import TraceRecorder
@@ -118,10 +120,16 @@ class SupportTicketRouterScenario:
     Produces artifacts/routing.csv ONLY after explicit user approval.
     """
 
-    def __init__(self, db: Session, registry: ToolRegistry) -> None:
+    def __init__(
+        self,
+        db: Session,
+        registry: ToolRegistry,
+        llm_client: LLMClient | None = None,
+    ) -> None:
         self.db = db
         self.registry = registry
         self.settings = get_settings()
+        self.llm = llm_client or LLMClient(settings=self.settings)
         self.runs = AgentRunRepository(db)
         self.artifacts = ArtifactRepository(db)
         self.guardrails = GuardrailRepository(db)
@@ -163,11 +171,27 @@ class SupportTicketRouterScenario:
             execution_duration=time.perf_counter() - t1,
         )
 
-        # Step 2: Classify every ticket derived from actual input
+        # Step 2: Classify every ticket (uses live LLM when configured; deterministic rule fallback otherwise)
         t2 = time.perf_counter()
-        classifications = [classify_ticket(t) for t in tickets]
+        classification_mode = "rule-fallback"
+        llm_results = await self.llm.classify_tickets(tickets) if self.llm.is_live else None
+        if llm_results and len(llm_results) == len(tickets):
+            classifications = llm_results
+            classification_mode = "llm"
+            # Safety guardrail: enforce outage escalation policy even after LLM classification
+            ticket_by_id = {str(t.get("ticket_id")): t for t in tickets}
+            for c in classifications:
+                src = ticket_by_id.get(c.ticket_id, {})
+                txt = f"{src.get('subject', '')} {src.get('description', '')}".lower()
+                if any(_keyword_hit(k, txt) for k in OUTAGE_KEYWORDS) and not c.escalated:
+                    c.escalated = True
+                    c.reason = f"Service outage ({c.reason})"
+        else:
+            classifications = [classify_ticket(t) for t in tickets]
+
         escalated_count = sum(1 for c in classifications if c.escalated)
         csv_content = build_routing_csv(classifications)
+        csv_sha256 = hashlib.sha256(csv_content.encode("utf-8")).hexdigest()[:16]
         by_category: dict[str, int] = {"billing": 0, "bug": 0, "how-to": 0}
         for c in classifications:
             by_category[c.category] = by_category.get(c.category, 0) + 1
@@ -176,12 +200,13 @@ class SupportTicketRouterScenario:
             run_id=run.id,
             step_number=step_num,
             role="agent",
-            action="Classify tickets and identify outage escalations",
+            action=f"Classify tickets ({classification_mode}) and enforce outage escalation",
             tool_name=None,
             tool_arguments=None,
             observation=(
-                f"Classified {len(classifications)} tickets: billing={by_category['billing']}, "
-                f"bug={by_category['bug']}, how-to={by_category['how-to']}, escalated={escalated_count}."
+                f"Classified {len(classifications)} tickets via {classification_mode}: "
+                f"billing={by_category['billing']}, bug={by_category['bug']}, "
+                f"how-to={by_category['how-to']}, escalated={escalated_count}, csv_sha256={csv_sha256}."
             ),
             status="success",
             execution_duration=time.perf_counter() - t2,
@@ -223,7 +248,7 @@ class SupportTicketRouterScenario:
                 role="agent",
                 action=f"Request approval to write artifacts/{output_file}",
                 tool_name="write_file",
-                tool_arguments={"path": output_file, "content": f"<{len(csv_content)} bytes CSV>"},
+                tool_arguments={"path": output_file, "bytes": len(csv_content.encode("utf-8")), "sha256": csv_sha256},
                 observation=f"Awaiting explicit approval (approval_id={exc.details.get('approval_id')}).",
                 status="awaiting_approval",
                 execution_duration=time.perf_counter() - t4,
@@ -236,6 +261,8 @@ class SupportTicketRouterScenario:
             summary = {
                 "run_id": str(run.id),
                 "status": "awaiting_approval",
+                "classification_mode": classification_mode,
+                "csv_sha256": csv_sha256,
                 "approval_id": exc.details.get("approval_id"),
                 "total_tickets": len(classifications),
                 "escalated_count": escalated_count,
@@ -254,7 +281,7 @@ class SupportTicketRouterScenario:
             role="agent",
             action=f"Write generated routing report to artifacts/{output_file}",
             tool_name="write_file",
-            tool_arguments={"path": output_file, "content": f"<{len(csv_content)} bytes CSV>"},
+            tool_arguments={"path": output_file, "bytes": len(csv_content.encode("utf-8")), "sha256": csv_sha256},
             observation=str(write_obs),
             status="success",
             execution_duration=time.perf_counter() - t4,
@@ -269,9 +296,9 @@ class SupportTicketRouterScenario:
         )
 
         final_answer = (
-            f"Routed {len(classifications)} tickets (billing={by_category['billing']}, "
-            f"bug={by_category['bug']}, how-to={by_category['how-to']}), "
-            f"escalated {escalated_count} outage ticket(s), and saved artifacts/{output_file}."
+            f"Routed {len(classifications)} tickets via {classification_mode} "
+            f"(billing={by_category['billing']}, bug={by_category['bug']}, how-to={by_category['how-to']}), "
+            f"escalated {escalated_count} outage ticket(s), and saved artifacts/{output_file} (sha256={csv_sha256})."
         )
         run = self.runs.update(
             run,
@@ -283,6 +310,8 @@ class SupportTicketRouterScenario:
         summary = {
             "run_id": str(run.id),
             "status": "completed",
+            "classification_mode": classification_mode,
+            "csv_sha256": csv_sha256,
             "approval_id": str(approval_id) if approval_id else None,
             "total_tickets": len(classifications),
             "escalated_count": escalated_count,

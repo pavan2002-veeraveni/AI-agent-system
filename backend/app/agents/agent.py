@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.exceptions import (
     ApprovalRequiredError,
+    ConflictError,
     SecurityViolationError,
     ToolExecutionError,
     ToolTimeoutError,
@@ -234,7 +235,7 @@ class AutonomousAgent:
                     )
                     short_term.add_observation(step_number, decision.action, exc.message, status="blocked")
 
-                except (ValidationError, ToolExecutionError) as exc:
+                except (ValidationError, ToolExecutionError, ConflictError) as exc:
                     duration = time.perf_counter() - step_start
                     ev_type = "schema_validation" if isinstance(exc, ValidationError) else "tool_error"
                     self.guardrails.record(

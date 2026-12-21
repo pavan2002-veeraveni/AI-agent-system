@@ -1,14 +1,14 @@
 {
-  "run_id": "680f04b3-cbe6-45c2-a080-442455714e1a",
+  "run_id": "cf5a804f-bc73-45f5-952d-d45f82889f3b",
   "goal": "Read tickets.json, classify every support ticket (billing/bug/how-to), escalate outages, and save routing.csv.",
   "agent_level": "SCENARIO_B",
   "status": "completed",
-  "llm_provider": "demo-fallback",
+  "llm_provider": "openrouter",
   "total_steps": 8,
-  "final_answer": "Routed 10 tickets (billing=4, bug=3, how-to=3), escalated 2 outage ticket(s), and saved artifacts/routing.csv.",
+  "final_answer": "Routed 10 tickets via llm (billing=4, bug=3, how-to=3), escalated 2 outage ticket(s), and saved artifacts/routing.csv (sha256=b6da3143feac3a94).",
   "error_message": null,
-  "started_at": "2026-12-21T13:11:14.850964",
-  "completed_at": "2026-12-21T13:11:14.991845",
+  "started_at": "2026-12-21T16:39:14.486384",
+  "completed_at": "2026-12-21T16:39:28.767100",
   "steps": [
     {
       "step": 1,
@@ -20,19 +20,19 @@
       },
       "observation": "Loaded 10 support tickets from tickets.json.",
       "status": "success",
-      "duration_seconds": 0.0025,
-      "timestamp": "2026-12-21T13:11:14.861612"
+      "duration_seconds": 0.003,
+      "timestamp": "2026-12-21T16:39:14.516041"
     },
     {
       "step": 2,
       "role": "agent",
-      "action": "Classify tickets and identify outage escalations",
+      "action": "Classify tickets (llm) and enforce outage escalation",
       "tool_name": null,
       "arguments": {},
-      "observation": "Classified 10 tickets: billing=4, bug=3, how-to=3, escalated=2.",
+      "observation": "Classified 10 tickets via llm: billing=4, bug=3, how-to=3, escalated=2, csv_sha256=b6da3143feac3a94.",
       "status": "success",
-      "duration_seconds": 0.0017,
-      "timestamp": "2026-12-21T13:11:14.870107"
+      "duration_seconds": 6.9691,
+      "timestamp": "2026-12-21T16:39:21.494946"
     },
     {
       "step": 3,
@@ -44,8 +44,8 @@
       },
       "observation": "Verified total classified count: 10 (matches 10 input tickets).",
       "status": "success",
-      "duration_seconds": 0.0008,
-      "timestamp": "2026-12-21T13:11:14.877485"
+      "duration_seconds": 0.001,
+      "timestamp": "2026-12-21T16:39:21.522440"
     },
     {
       "step": 4,
@@ -54,12 +54,13 @@
       "tool_name": "write_file",
       "arguments": {
         "path": "routing.csv",
-        "content": "<488 bytes CSV>"
+        "bytes": 750,
+        "sha256": "b6da3143feac3a94"
       },
-      "observation": "Awaiting explicit approval (approval_id=d5b9ab03-bb1e-4a51-b292-9abaff66b941).",
+      "observation": "Awaiting explicit approval (approval_id=cf54bd22-03e5-4626-8e8c-a01c6f9e5920).",
       "status": "awaiting_approval",
-      "duration_seconds": 0.0175,
-      "timestamp": "2026-12-21T13:11:14.901942"
+      "duration_seconds": 0.0242,
+      "timestamp": "2026-12-21T16:39:21.558892"
     },
     {
       "step": 5,
@@ -71,19 +72,19 @@
       },
       "observation": "Loaded 10 support tickets from tickets.json.",
       "status": "success",
-      "duration_seconds": 0.002,
-      "timestamp": "2026-12-21T13:11:14.947605"
+      "duration_seconds": 0.0019,
+      "timestamp": "2026-12-21T16:39:21.614780"
     },
     {
       "step": 6,
       "role": "agent",
-      "action": "Classify tickets and identify outage escalations",
+      "action": "Classify tickets (llm) and enforce outage escalation",
       "tool_name": null,
       "arguments": {},
-      "observation": "Classified 10 tickets: billing=4, bug=3, how-to=3, escalated=2.",
+      "observation": "Classified 10 tickets via llm: billing=4, bug=3, how-to=3, escalated=2, csv_sha256=b6da3143feac3a94.",
       "status": "success",
-      "duration_seconds": 0.0018,
-      "timestamp": "2026-12-21T13:11:14.957076"
+      "duration_seconds": 7.0792,
+      "timestamp": "2026-12-21T16:39:28.701856"
     },
     {
       "step": 7,
@@ -95,8 +96,8 @@
       },
       "observation": "Verified total classified count: 10 (matches 10 input tickets).",
       "status": "success",
-      "duration_seconds": 0.0007,
-      "timestamp": "2026-12-21T13:11:14.965260"
+      "duration_seconds": 0.0009,
+      "timestamp": "2026-12-21T16:39:28.725442"
     },
     {
       "step": 8,
@@ -105,19 +106,22 @@
       "tool_name": "write_file",
       "arguments": {
         "path": "routing.csv",
-        "content": "<488 bytes CSV>"
+        "bytes": 750,
+        "sha256": "b6da3143feac3a94"
       },
-      "observation": "Successfully wrote 488 bytes to artifacts/routing.csv.",
+      "observation": "Successfully wrote 750 bytes to artifacts/routing.csv.",
       "status": "success",
-      "duration_seconds": 0.0031,
-      "timestamp": "2026-12-21T13:11:14.975627"
+      "duration_seconds": 0.0055,
+      "timestamp": "2026-12-21T16:39:28.742262"
     }
   ],
   "scenario": "support_ticket_router",
   "summary": {
-    "run_id": "680f04b3-cbe6-45c2-a080-442455714e1a",
+    "run_id": "cf5a804f-bc73-45f5-952d-d45f82889f3b",
     "status": "completed",
-    "approval_id": "d5b9ab03-bb1e-4a51-b292-9abaff66b941",
+    "classification_mode": "llm",
+    "csv_sha256": "b6da3143feac3a94",
+    "approval_id": "cf54bd22-03e5-4626-8e8c-a01c6f9e5920",
     "total_tickets": 10,
     "escalated_count": 2,
     "by_category": {
@@ -131,74 +135,74 @@
         "category": "billing",
         "priority": "high",
         "escalated": false,
-        "reason": "Refund request"
+        "reason": "Duplicate subscription charge inquiry."
       },
       {
         "ticket_id": "T002",
         "category": "bug",
         "priority": "critical",
         "escalated": true,
-        "reason": "Service outage"
+        "reason": "Production API outage affecting EU region."
       },
       {
         "ticket_id": "T003",
         "category": "how-to",
         "priority": "medium",
         "escalated": false,
-        "reason": "Configuration guidance"
+        "reason": "Request for instructions on configuring SSO."
       },
       {
         "ticket_id": "T004",
         "category": "bug",
         "priority": "high",
         "escalated": false,
-        "reason": "Application crash"
+        "reason": "Application crashes on large CSV export."
       },
       {
         "ticket_id": "T005",
         "category": "billing",
         "priority": "medium",
         "escalated": false,
-        "reason": "Invoice discrepancy"
+        "reason": "Inquiry about invoice discrepancy after upgrading seats."
       },
       {
         "ticket_id": "T006",
         "category": "billing",
         "priority": "critical",
         "escalated": true,
-        "reason": "Service outage (billing portal)"
+        "reason": "Billing portal outage preventing invoice download."
       },
       {
         "ticket_id": "T007",
         "category": "how-to",
         "priority": "low",
         "escalated": false,
-        "reason": "Feature documentation guidance"
+        "reason": "Request for guidance on webhook retry schedule."
       },
       {
         "ticket_id": "T008",
         "category": "bug",
         "priority": "medium",
         "escalated": false,
-        "reason": "Software defect"
+        "reason": "Search filter returns broken results on mobile Safari."
       },
       {
         "ticket_id": "T009",
         "category": "billing",
         "priority": "high",
         "escalated": false,
-        "reason": "Refund request"
+        "reason": "Refund request for cancelled annual plan."
       },
       {
         "ticket_id": "T010",
         "category": "how-to",
         "priority": "low",
         "escalated": false,
-        "reason": "General usage guidance"
+        "reason": "Request for best practices on rotating API keys."
       }
     ],
-    "csv_preview": "ticket_id,category,priority,escalated,reason\nT001,billing,high,false,Refund request\nT002,bug,critical,true,Service outage\nT003,how-to,medium,false,Configuration guidance\nT004,bug,high,false,Application crash\nT005,billing,medium,false,Invoice discrepancy\nT006,billing,critical,true,Service outage (billing portal)\nT007,how-to,low,false,Feature documentation guidance\nT008,bug,medium,false,Software defect\nT009,billing,high,false,Refund request\nT010,how-to,low,false,General usage guidance\n",
+    "csv_preview": "ticket_id,category,priority,escalated,reason\nT001,billing,high,false,Duplicate subscription charge inquiry.\nT002,bug,critical,true,Production API outage affecting EU region.\nT003,how-to,medium,false,Request for instructions on configuring SSO.\nT004,bug,high,false,Application crashes on large CSV export.\nT005,billing,medium,false,Inquiry about invoice discrepancy after upgrading seats.\nT006,billing,critical,true,Billing portal outage preventing invoice download.\nT007,how-to,low,false,Request for guidance on webhook retry schedule.\nT008,bug,medium,false,Search filter returns broken results on mobile Safari.\nT009,billing,high,false,Refund request for cancelled annual plan.\nT010,how-to,low,false,Request for best practices on rotating API keys.\n",
     "artifact_path": "artifacts/routing.csv",
-    "final_answer": "Routed 10 tickets (billing=4, bug=3, how-to=3), escalated 2 outage ticket(s), and saved artifacts/routing.csv."
+    "final_answer": "Routed 10 tickets via llm (billing=4, bug=3, how-to=3), escalated 2 outage ticket(s), and saved artifacts/routing.csv (sha256=b6da3143feac3a94)."
   }
 }

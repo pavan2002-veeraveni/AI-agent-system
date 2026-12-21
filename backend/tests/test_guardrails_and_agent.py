@@ -83,6 +83,13 @@ class TestMultiAgentL4:
         assert trace.trace_data["replans_used"] >= 1
 
 
+def _sleeping_top_level(seconds: float) -> str:
+    import time
+
+    time.sleep(seconds)
+    return "finished"
+
+
 class TestGuardrails:
     async def test_timeout_guardrail(self):
         async def slow():
@@ -91,6 +98,14 @@ class TestGuardrails:
 
         with pytest.raises(ToolTimeoutError):
             await run_with_timeout(slow, timeout_seconds=0.05, tool_name="slow_tool")
+
+    def test_isolated_process_timeout_terminates_blocking_code(self):
+        from app.guards.timeout import run_callable_in_isolated_process
+
+        with pytest.raises(ToolTimeoutError):
+            run_callable_in_isolated_process(
+                _sleeping_top_level, {"seconds": 10.0}, timeout_seconds=0.3, tool_name="blocked_proc"
+            )
 
     async def test_retry_exponential_backoff_succeeds_on_third_attempt(self):
         attempts = []

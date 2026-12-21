@@ -20,10 +20,17 @@ def read_workspace_file(path: str) -> str:
     return target.read_text(encoding="utf-8")
 
 
+MAX_WORD_COUNT_CHARS = 1_000_000
+
+
 def count_words(text: str) -> str:
     """Count whitespace-separated words in the supplied text."""
     if not isinstance(text, str):
         raise ValidationError("Argument 'text' must be a string.")
+    if len(text) > MAX_WORD_COUNT_CHARS:
+        raise ValidationError(
+            f"Input text exceeds maximum length of {MAX_WORD_COUNT_CHARS} characters."
+        )
     return str(len(text.split()))
 
 

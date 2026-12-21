@@ -10,7 +10,13 @@ from openai import APIConnectionError, APITimeoutError, AsyncOpenAI, BadRequestE
 from app.core.config import Settings, get_settings
 from app.core.exceptions import LLMConfigurationError, LLMProviderError
 from app.guards.retry import retry_async
-from app.llm.schemas import AgentDecision, ExecutionPlan, PlanReview, PlanTask
+from app.llm.schemas import (
+    AgentDecision,
+    ExecutionPlan,
+    PlanReview,
+    PlanTask,
+    TicketClassification,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +131,74 @@ class LLMClient:
         decision = self._demo_decide_action(goal, history)
         raw = decision.model_dump_json()
         return raw, decision
+
+    @property
+    def is_live(self) -> bool:
+        return self._client is not None
+
+    async def classify_tickets(
+        self,
+        tickets: list[dict[str, Any]],
+    ) -> list[TicketClassification] | None:
+        """
+        Classify support tickets using the live LLM when configured.
+        Returns None when running in demo-fallback mode so callers explicitly choose rule fallback.
+        """
+        if self._client is None:
+            return None
+        system_prompt = (
+            "You are a support ticket routing classifier.\n"
+            "Classify EVERY ticket into exactly one category: 'billing', 'bug', or 'how-to'.\n"
+            "Rule: ANY ticket mentioning an outage (e.g. service outage, portal down, complete outage) "
+            "MUST have escalated=true regardless of its primary category.\n"
+            "Respond strictly with JSON matching:\n"
+            '{"classifications": [{"ticket_id": "...", "category": "billing|bug|how-to", '
+            '"priority": "...", "escalated": true|false, "reason": "<short reason>"}]}'
+        )
+        raw = await self._call_openai(
+            system_prompt,
+            [{"role": "user", "content": json.dumps(tickets)}],
+            temperature=0.0,
+            json_mode=True,
+        )
+        data = _extract_json_object(raw)
+        items = data.get("classifications", [])
+        return [TicketClassification.model_validate(item) for item in items]
+
+    async def choose_task_tool(
+        self,
+        tools_description: str,
+        task: PlanTask,
+        context: dict[str, Any],
+    ) -> AgentDecision | None:
+        """
+        Use the live LLM to choose the tool and exact JSON arguments for a single L4 Executor task.
+        Returns None when running in demo-fallback mode.
+        """
+        if self._client is None:
+            return None
+        system_prompt = (
+            "You are the Executor Agent in a Level L4 multi-agent system.\n"
+            "Given one planned task and the current execution context, pick ONE registered tool "
+            "and valid JSON arguments to accomplish the task.\n"
+            'Respond strictly with JSON: {"action": "<tool_name>", "args": {...}, "summary": "<short explanation>"}\n\n'
+            f"Registered Tools:\n{tools_description}"
+        )
+        payload = {
+            "task": task.model_dump(),
+            "context_preview": {
+                k: (str(v)[:2000] if isinstance(v, str) else v)
+                for k, v in context.items()
+            },
+        }
+        raw = await self._call_openai(
+            system_prompt,
+            [{"role": "user", "content": json.dumps(payload)}],
+            temperature=0.0,
+            json_mode=True,
+        )
+        data = _extract_json_object(raw)
+        return AgentDecision.model_validate(data)
 
     async def create_plan(self, system_prompt: str, goal: str) -> ExecutionPlan:
         if self._client is not None:

@@ -31,6 +31,14 @@ class TestCalculatorTool:
         with pytest.raises(ValidationError):
             safe_calculate("10 / 0")
 
+    def test_rejects_nested_exponent_dos(self):
+        with pytest.raises(ValidationError):
+            safe_calculate("((10**500)**500)")
+
+    def test_word_count_rejects_oversized_text(self):
+        with pytest.raises(ValidationError):
+            count_words("a" * 1_000_001)
+
 
 class TestFileAndWordTools:
     def test_read_notes_txt(self, temp_db):

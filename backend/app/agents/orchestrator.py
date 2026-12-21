@@ -56,7 +56,7 @@ class MultiAgentOrchestrator:
             status="running",
         )
         planner = PlannerAgent(self.llm, self.registry.describe_tools())
-        executor = ExecutorAgent(self.db, self.registry)
+        executor = ExecutorAgent(self.db, self.registry, llm_client=self.llm)
 
         step_num = 0
         replans_used = 0

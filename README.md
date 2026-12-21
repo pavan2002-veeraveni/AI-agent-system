@@ -130,23 +130,20 @@ Unit tests prove `calculator("2**10") == "1024"`, `calculator("__import__('os')"
 
 ### Task 3 — Autonomous Agent Loop (L3) & Live OpenRouter Trace
 
-Live OpenRouter (`openai/gpt-4o-mini`) run **`b3a666b9-0fd3-4300-9582-5fbf68b2060d`** ([trace file](backend/traces/b3a666b9-0fd3-4300-9582-5fbf68b2060d.json)) for `"Read notes.txt, sum every number in it, and report the total."`:
-- **Step 1 (`read_file`)**: read `notes.txt` (2.75s) → retrieved real contents.
-- **Step 2 (`calculator`)**: evaluated `1250 + 450 + 300 + 175 + 225 + 12` (1.71s) → observation `2412`.
-- **Step 3 (`final`)**: returned **`"2412"`** (`status: completed`, `total_steps: 3`).
+Live OpenRouter (`openai/gpt-4o-mini`) run **`3a84c861-73de-4ee5-b924-a5e5c0b1b4b8`** ([trace file](backend/traces/3a84c861-73de-4ee5-b924-a5e5c0b1b4b8.json)) for `"Read notes.txt, sum every number in it, and report the total."`:
+- **Step 1 (`read_file`)**: read `notes.txt` → retrieved real contents.
+- **Step 2 (`calculator`)**: evaluated `1250 + 450 + 300 + 175 + 225 + 12` → observation `2412`.
+- **Step 3 (`final`)**: returned **`"2412"`** (`status: completed`, `total_steps: 3`, `llm_provider: openrouter`).
 
-Step-limit proof: run **`4e1ba3cf-2d91-4c29-981f-8e718b93257f`** ([trace file](backend/traces/4e1ba3cf-2d91-4c29-981f-8e718b93257f.json)) terminated cleanly with `step_limit_reached` after hitting `MAX_STEPS`.
+Live OpenRouter step-limit proof: run **`61e07354-8db8-4810-a626-fd2a0caa61da`** ([trace file](backend/traces/61e07354-8db8-4810-a626-fd2a0caa61da.json)) terminated cleanly with `step_limit_reached` after hitting `MAX_STEPS=3`.
 
 **Task 1 vs. Task 3 comparison:** Given a question about `notes.txt`, the Task 1 stateless assistant immediately admitted it could not read local files or execute actions, because a single LLM completion has no grounding outside its prompt. In Task 3, the exact same model operates inside a bounded Reason → Act → Observe loop with registered tools: it autonomously chooses `read_file` to inspect the workspace, extracts the six real numbers (`1250, 450, 300, 175, 225, 12`), passes their sum to the AST `calculator`, observes `2412`, and chooses `action="final"` only after verifying the result. This demonstrates the core shift from text generation to grounded, goal-driven execution.
 
 ### Task 4 — Memory and State (L1)
 
-Verified across two independent OS processes (`python backend/scripts/capture_evidence.py` and `test_memory_persists_across_independent_processes`):
-
-```text
-Transcript A (Process 1) stored: project_deadline = 30 December 2026
-Transcript B (Process 2) recalled: project_deadline = 30 December 2026
-```
+Verified across two independent OS processes with **live OpenRouter**:
+- **Process 1 (`remember`)**: [`backend/traces/6fd6af31-c7f2-46c4-8a1d-13e449cba0a3.json`](backend/traces/6fd6af31-c7f2-46c4-8a1d-13e449cba0a3.json) — stored `project_deadline = 30 December 2026`.
+- **Process 2 (`recall`)**: [`backend/traces/a22cd67d-59a8-4638-aa02-a8ba51354575.json`](backend/traces/a22cd67d-59a8-4638-aa02-a8ba51354575.json) — recalled **`30 December 2026`** cleanly in a brand-new OS process.
 
 Structured JSON trace snapshots are persisted both in the database (`execution_traces`) and under `backend/traces/<run_id>.json`.
 
@@ -184,8 +181,8 @@ Structured JSON trace snapshots are persisted both in the database (`execution_t
 
 ### Task 6 — Scenario B (AI Support Ticket Router) & Stretch Task (L4)
 
-- **Scenario B**: Reads `backend/workspace/tickets.json` (10 tickets), classifies each into `billing` / `bug` / `how-to`, escalates both outage tickets (`T002`, `T006`), cross-checks counts via `calculator`, pauses for explicit approval, and writes [`backend/artifacts/routing.csv`](backend/artifacts/routing.csv). Documented failure & fix (`T010` `"downtime"` substring false positive + step-number continuity) are detailed in [IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md).
-- **L4 Stretch Task**: Trace [`backend/traces/66b6e310-018c-4e39-b48f-37bcb2afc0f0.json`](backend/traces/66b6e310-018c-4e39-b48f-37bcb2afc0f0.json) records the Planner creating an initial plan, Executor failing on missing `notes_missing_draft.txt`, Planner emitting `replan#1`, and the revised plan succeeding with `word_count=53` and `calculator=2412`.
+- **Scenario B (Live OpenRouter LLM classification)**: [`backend/traces/cf5a804f-bc73-45f5-952d-d45f82889f3b.json`](backend/traces/cf5a804f-bc73-45f5-952d-d45f82889f3b.json) (`classification_mode: "llm"`) — reads `backend/workspace/tickets.json` (10 tickets), classifies each via live OpenRouter into `billing` / `bug` / `how-to`, enforces outage escalation (`T002`, `T006`), cross-checks counts via `calculator`, pauses for explicit approval, and writes [`backend/artifacts/routing.csv`](backend/artifacts/routing.csv) (`sha256=b6da3143feac3a94`).
+- **L4 Stretch Task (Live OpenRouter Planner + Executor + Self-Correction)**: [`backend/traces/8894d000-e99e-4516-8d00-9dd0374b1ff7.json`](backend/traces/8894d000-e99e-4516-8d00-9dd0374b1ff7.json) — `status: completed`, `steps: 7`, **`replans_used: 2`**, recovers from missing `missing_q4_draft.txt` to read `notes.txt` and compute **`2412`**.
 
 ---
 

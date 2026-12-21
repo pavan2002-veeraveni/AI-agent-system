@@ -10,9 +10,26 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: agentic_ai
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agentic_ai"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
+    env:
+      DATABASE_URL: postgresql+psycopg2://postgres:password@localhost:5432/agentic_ai
+      APP_ENV: test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,7 +37,22 @@ jobs:
           python-version: "3.13"
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Run pytest
+      - name: Run Alembic migrations against PostgreSQL 16
+        run: alembic upgrade head
+      - name: Verify PostgreSQL schema tables exist
+        run: |
+          python -c "
+          from sqlalchemy import create_engine, inspect
+          import os
+          eng = create_engine(os.environ['DATABASE_URL'])
+          tables = sorted(inspect(eng).get_table_names())
+          print('Migrated tables:', tables)
+          expected = {'agent_runs','agent_steps','approval_requests','conversations','execution_traces','generated_artifacts','guardrail_events','memories','messages','tools'}
+          missing = expected - set(tables)
+          assert not missing, f'Missing tables: {missing}'
+          print('All 10 PostgreSQL tables verified.')
+          "
+      - name: Run pytest suite
         run: pytest -v tests
 
   frontend:
@@ -35,7 +67,18 @@ jobs:
           node-version: "20"
       - name: Install dependencies
         run: npm ci
-      - name: Run Vitest
+      - name: Run Vitest component tests
         run: npm test
       - name: Build production bundle
         run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Docker Compose config
+        run: docker compose config --quiet
+      - name: Build backend Docker image
+        run: docker build -t agentic-ai-backend:ci ./backend
+      - name: Build frontend Docker image
+        run: docker build -t agentic-ai-frontend:ci --build-arg VITE_API_BASE_URL=http://localhost:8000/api/v1 ./frontend

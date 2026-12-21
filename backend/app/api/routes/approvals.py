@@ -85,26 +85,39 @@ async def approve_request(
                 "result": execution_result,
             }
 
-    # For direct write_file requests, execute safely with the verified approval_id
-    if req.tool_name == "write_file" and isinstance(req.arguments, dict) and "content" in req.arguments:
-        # Only executes if full non-redacted content was supplied
-        if not str(req.arguments.get("content", "")).startswith("<"):
-            execution_result = await registry.execute(
-                req.tool_name,
-                req.arguments,
-                db=db,
-                run_id=req.run_id,
-                approval_id=req.id,
-            )
-            if req.run_id:
-                run = runs.get(req.run_id)
-                if run and run.status == "awaiting_approval":
-                    runs.update(
-                        run,
-                        status="completed",
-                        final_answer=str(execution_result),
-                        completed=True,
-                    )
+    # For direct write_file requests (including L3 agent pauses), execute safely with verified approval_id
+    if req.tool_name == "write_file" and isinstance(req.arguments, dict) and "path" in req.arguments and "content" in req.arguments:
+        execution_result = await registry.execute(
+            req.tool_name,
+            req.arguments,
+            db=db,
+            run_id=req.run_id,
+            approval_id=req.id,
+        )
+        if req.run_id:
+            run = runs.get(req.run_id)
+            if run and run.status == "awaiting_approval":
+                existing_steps = len(runs.get_steps(run.id))
+                runs.add_step(
+                    run_id=run.id,
+                    step_number=existing_steps + 1,
+                    role="agent",
+                    action=f"Approved execution of '{req.tool_name}'",
+                    tool_name=req.tool_name,
+                    tool_arguments=req.arguments,
+                    observation=str(execution_result),
+                    status="success",
+                )
+                run = runs.update(
+                    run,
+                    status="completed",
+                    total_steps=existing_steps + 1,
+                    final_answer=str(execution_result),
+                    completed=True,
+                )
+                from app.traces.recorder import TraceRecorder
+
+                TraceRecorder(db).build_and_save(run)
 
     return {
         "approval": _serialize_approval(req),

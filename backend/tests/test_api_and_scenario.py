@@ -3,10 +3,14 @@ from __future__ import annotations
 
 class TestAPIEndpoints:
     def test_health_and_system_info(self, client):
-        assert client.get("/api/v1/health").status_code == 200
+        health = client.get("/api/v1/health")
+        assert health.status_code == 200
+        assert health.json()["database_status"] == "connected"
+        assert "redis_configured" in health.json()
         info = client.get("/api/v1/dashboard/system-info")
         assert info.status_code == 200
         assert "openai_api_key" not in info.json()
+        assert "openrouter_api_key" not in info.json()
         assert info.json()["max_steps"] == 8
 
     def test_assistant_l0_and_l1_conversation_persistence(self, client):
@@ -118,3 +122,15 @@ class TestAPIEndpoints:
 
         art = client.get(f"/api/v1/scenarios/support-router/artifacts/{run_id}")
         assert art.status_code == 404
+
+    def test_direct_write_file_xml_content_starting_with_angle_bracket_executes_after_approval(self, client):
+        req = client.post(
+            "/api/v1/tools/write_file/execute",
+            json={"arguments": {"path": "report.xml", "content": "<report>verified</report>"}},
+        )
+        assert req.status_code == 409
+        approval_id = req.json()["details"]["approval_id"]
+
+        approved = client.post(f"/api/v1/approvals/{approval_id}/approve")
+        assert approved.status_code == 200
+        assert approved.json()["executed"] is True
