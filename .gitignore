@@ -44,3 +44,6 @@ Thumbs.db
 
 # Generated runtime logs
 *.log
+
+# Vercel CLI
+.vercel

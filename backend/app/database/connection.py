@@ -49,7 +49,7 @@ def _build_engine(database_url: str) -> Engine:
     return eng
 
 
-engine: Engine = _build_engine(get_settings().database_url)
+engine: Engine = _build_engine(get_settings().effective_database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 

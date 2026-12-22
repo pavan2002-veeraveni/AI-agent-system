@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -65,17 +66,38 @@ class Settings(BaseSettings):
     redis_url: Optional[str] = Field(default=None, alias="REDIS_URL")
 
     @property
+    def is_vercel(self) -> bool:
+        return bool(os.environ.get("VERCEL"))
+
+    @property
+    def effective_database_url(self) -> str:
+        url = (self.database_url or "").strip()
+        # Normalize legacy postgres:// scheme emitted by some managed providers
+        if url.startswith("postgres://"):
+            url = url.replace("postgres://", "postgresql+psycopg2://", 1)
+        elif url.startswith("postgresql://"):
+            url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
+        # On Vercel serverless, localhost Postgres is unreachable; use /tmp SQLite unless cloud DB URL is set
+        if self.is_vercel and ("localhost" in url or "127.0.0.1" in url or not url):
+            return "sqlite:////tmp/agentic_ai.db"
+        return url
+
+    @property
     def resolved_workspace_dir(self) -> Path:
         p = Path(self.workspace_dir)
         return (p if p.is_absolute() else BACKEND_ROOT / p).resolve()
 
     @property
     def resolved_artifacts_dir(self) -> Path:
+        if self.is_vercel and self.artifacts_dir == "artifacts":
+            return Path("/tmp/artifacts")
         p = Path(self.artifacts_dir)
         return (p if p.is_absolute() else BACKEND_ROOT / p).resolve()
 
     @property
     def resolved_traces_dir(self) -> Path:
+        if self.is_vercel and self.traces_dir == "traces":
+            return Path("/tmp/traces")
         p = Path(self.traces_dir)
         return (p if p.is_absolute() else BACKEND_ROOT / p).resolve()
 
@@ -130,9 +152,15 @@ class Settings(BaseSettings):
         return origins
 
     def ensure_directories(self) -> None:
-        self.resolved_workspace_dir.mkdir(parents=True, exist_ok=True)
-        self.resolved_artifacts_dir.mkdir(parents=True, exist_ok=True)
-        self.resolved_traces_dir.mkdir(parents=True, exist_ok=True)
+        for d in (self.resolved_artifacts_dir, self.resolved_traces_dir):
+            try:
+                d.mkdir(parents=True, exist_ok=True)
+            except OSError:
+                pass
+        try:
+            self.resolved_workspace_dir.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
 
 
 @lru_cache(maxsize=1)

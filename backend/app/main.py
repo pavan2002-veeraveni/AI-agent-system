@@ -92,7 +92,7 @@ def create_app() -> FastAPI:
             "app": settings.app_name,
             "llm_provider": settings.effective_llm_provider,
             "database_status": db_status,
-            "database_dialect": settings.database_url.split("://", 1)[0],
+            "database_dialect": settings.effective_database_url.split("://", 1)[0],
             "redis_configured": bool(settings.redis_url),
         }
         return JSONResponse(status_code=status_code, content=payload)

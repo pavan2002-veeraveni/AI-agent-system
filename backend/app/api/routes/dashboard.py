@@ -24,7 +24,7 @@ def analytics(db: Session = Depends(get_db)) -> dict:
 def system_info() -> dict:
     """Expose non-secret runtime settings so the UI shows active provider and guardrails."""
     s = get_settings()
-    db_scheme = s.database_url.split("://", 1)[0]
+    db_scheme = s.effective_database_url.split("://", 1)[0]
     return {
         "app_env": s.app_env,
         "llm_provider": s.effective_llm_provider,
