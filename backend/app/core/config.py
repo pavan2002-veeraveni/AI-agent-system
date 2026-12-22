@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # Primary DB: PostgreSQL
     database_url: str = Field(
-        default="postgresql+psycopg://postgres:password@localhost:5432/agentic_ai",
+        default="postgresql+psycopg2://postgres:password@localhost:5432/agentic_ai",
         alias="DATABASE_URL",
     )
 
